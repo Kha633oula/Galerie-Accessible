@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ma Galerie Accessible</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; padding: 1rem; background:#f7f7f7; color:#222;}
+    h1 { font-size: 1.6rem; margin-bottom: .5rem; }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 1rem; }
+    figure { margin:0; background:white; border-radius:8px; padding:.5rem; box-shadow: 0 2px 6px rgba(0,0,0,.08); outline: none; }
+    figure:focus { box-shadow: 0 0 0 4px rgba(0,123,255,.15); }
+    img { display:block; width:100%; height:150px; object-fit:cover; border-radius:6px; }
+    figcaption { margin-top:.4rem; font-size:.9rem; color:#444; }
+    /* lightbox */
+    .lightbox { position: fixed; inset:0; display:none; align-items:center; justify-content:center; background: rgba(0,0,0,.7); z-index:1000; }
+    .lightbox.open { display:flex; }
+    .lightbox-content { max-width:90%; max-height:90%; background:#fff; padding:1rem; border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,.5); }
+    .lightbox img { width:100%; height:auto; display:block; border-radius:6px; }
+    .close-btn { margin-top:.5rem; display:inline-block; padding:.4rem .6rem; background:#007bff; color:white; border-radius:6px; cursor:pointer; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <h1 id="pageTitle">Ma Galerie Accessible</h1>
+
+  <p>Utilisez la souris ou le clavier (Tab + Entrée/Espace) pour interagir avec les images. Toutes les figures reçoivent automatiquement <code>tabindex="0"</code>.</p>
+
+  <section class="gallery" id="gallery" aria-labelledby="pageTitle">
+    <!-- Remplacez les src par vos images ou vos chemins locaux.
+         Les alt sont obligatoires pour l'accessibilité. -->
+    <figure data-full="https://picsum.photos/id/1018/1200/800">
+      <img src="https://picsum.photos/id/1018/400/250" alt="Coucher de soleil sur la mer, silhouettes de bateaux" />
+      <figcaption>Sunset en bord de mer</figcaption>
+    </figure>
+
+    <figure data-full="https://picsum.photos/id/1025/1200/800">
+      <img src="https://picsum.photos/id/1025/400/250" alt="Gros plan d'un chien heureux regardant la caméra" />
+      <figcaption>Portrait d'un chien</figcaption>
+    </figure>
+
+    <figure data-full="https://picsum.photos/id/1039/1200/800">
+      <img src="https://picsum.photos/id/1039/400/250" alt="Forêt brumeuse avec un chemin sinueux" />
+      <figcaption>Sentier de forêt</figcaption>
+    </figure>
+
+    <figure data-full="https://picsum.photos/id/1043/1200/800">
+      <img src="https://picsum.photos/id/1043/400/250" alt="Architecture moderne avec façades géométriques" />
+      <figcaption>Architecture géométrique</figcaption>
+    </figure>
+
+    <figure data-full="https://picsum.photos/id/1056/1200/800">
+      <img src="https://picsum.photos/id/1056/400/250" alt="Plat gastronomique joliment présenté sur une assiette" />
+      <figcaption>Gastronomie</figcaption>
+    </figure>
+
+    <figure data-full="https://picsum.photos/id/1069/1200/800">
+      <img src="https://picsum.photos/id/1069/400/250" alt="Vue aérienne d'une ville au coucher du soleil" />
+      <figcaption>Ville au crépuscule</figcaption>
+    </figure>
+  </section>
+
+  <!-- Lightbox accessible -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle" tabindex="-1">
+    <div class="lightbox-content">
+      <h2 id="lightboxTitle" style="margin:0 0 .5rem 0; font-size:1rem;">Image agrandie</h2>
+      <img id="lightboxImg" src="" alt="" />
+      <div>
+        <a href="#" class="close-btn" id="closeLightbox">Fermer (Esc)</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- onload listener ---
+    window.addEventListener('load', function initGallery() {
+      console.log('Event: page chargée — initGallery déclenchée');
+      addTabFocus();
+      setupInteractions();
+    });
+
+    // --- ajoute tabindex=0 automatiquement à chaque figure ---
+    function addTabFocus() {
+      const gallery = document.getElementById('gallery');
+      const figures = gallery.getElementsByTagName('figure');
+      // boucle for pour parcourir chaque image (figure)
+      for (let i = 0; i < figures.length; i++) {
+        const fig = figures[i];
+        // n'ajoute que si pas déjà présent
+        if (!fig.hasAttribute('tabindex')) {
+          fig.setAttribute('tabindex', '0');
+        }
+      }
+      console.log('Attributs tabindex ajoutés aux figures:', figures.length);
+    }
+
+    // --- interactions souris & clavier & focus/blur ---
+    function setupInteractions() {
+      const gallery = document.getElementById('gallery');
+      const figures = gallery.getElementsByTagName('figure');
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const closeBtn = document.getElementById('closeLightbox');
+
+      // helper pour ouvrir la lightbox
+      function openLightbox(src, alt) {
+        lightboxImg.src = src;
+        lightboxImg.alt = alt;
+        lightbox.classList.add('open');
+        // trap focus: move focus to close button
+        closeBtn.focus();
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove('open');
+        // remove src to reduce resource use
+        lightboxImg.src = '';
+      }
+
+      closeBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        closeLightbox();
+      });
+
+      // close on Esc
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && lightbox.classList.contains('open')) {
+          closeLightbox();
+        }
+      });
+
+      for (let i = 0; i < figures.length; i++) {
+        const fig = figures[i];
+        const img = fig.querySelector('img');
+
+        // Mouse events (déjà demandé de garder onmouseover/onmouseleave)
+        fig.addEventListener('mouseover', function () {
+          fig.style.transform = 'translateY(-4px)';
+        });
+        fig.addEventListener('mouseleave', function () {
+          fig.style.transform = '';
+        });
+
+        // Focus / blur events (accessibilité clavier)
+        fig.addEventListener('focus', function () {
+          fig.style.boxShadow = '0 0 0 4px rgba(0,123,255,.12)';
+        });
+        fig.addEventListener('blur', function () {
+          fig.style.boxShadow = '';
+        });
+
+        // Allow Enter or Space to "activate" the figure (open lightbox)
+        fig.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            const full = fig.getAttribute('data-full') || img.src;
+            openLightbox(full, img.alt);
+          }
+        });
+
+        // Also allow click with mouse
+        fig.addEventListener('click', function () {
+          const full = fig.getAttribute('data-full') || img.src;
+          openLightbox(full, img.alt);
+        });
+      }
+    }
+
+    // Optional: expose helpers for debugging in console
+    window._galleryHelpers = { addTabFocus, setupInteractions };
+  </script>
+</body>
+</html>
